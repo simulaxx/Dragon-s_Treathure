@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+import Animator as Anim
+>>>>>>> a7a2e3f38d5d99f929158bb25ff115d48f1725a3
 import WoodenEngine
 
 

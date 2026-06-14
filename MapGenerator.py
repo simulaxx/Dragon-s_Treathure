@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import InventoryManager
+=======
+>>>>>>> a7a2e3f38d5d99f929158bb25ff115d48f1725a3
 import WoodenEngine
 import os
 import math
@@ -8,6 +11,10 @@ import string
 import Animator as Anim
 import Creatures as Cr
 import noise
+<<<<<<< HEAD
+=======
+import InventoryManager
+>>>>>>> a7a2e3f38d5d99f929158bb25ff115d48f1725a3
 
 ROOM_CREATOR = []
 MIN_PLAYER_DISTANCE = 4
