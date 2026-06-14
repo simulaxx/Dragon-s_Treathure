@@ -5,7 +5,10 @@ import CanvasManager
 import InventoryManager
 import MapGenerator
 
-ctypes.windll.shcore.SetProcessDpiAwareness(1)
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except AttributeError:
+    pass
 WoodenEngine.pygame.init()
 
 info = WoodenEngine.pygame.display.Info()

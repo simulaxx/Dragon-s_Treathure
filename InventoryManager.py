@@ -52,6 +52,11 @@ class Interface(CanvasManager.Menu):
         self.hp_bar = CanvasManager.UI(self,
                                            pos=(Slot.SLOT_SIZE/4, Slot.SLOT_SIZE/4),
                                            size=(Slot.SLOT_SIZE*10, Slot.SLOT_SIZE), color=(255, 0, 255))
+        
+        # Armor display placeholder
+        self.armor_display = CanvasManager.UI(self, pos=(Slot.SLOT_SIZE/4, Slot.SLOT_SIZE*1.2), size=(Slot.SLOT_SIZE*4, Slot.SLOT_SIZE*0.5), color=(255, 0, 255))
+        self.update_armor_display(0)
+        
         self.change_hp_level(WoodenEngine.PLAYER.health, WoodenEngine.PLAYER.max_health)
 
         self.spase_between_slots = Slot.SLOT_SIZE * 0.1
@@ -72,6 +77,11 @@ class Interface(CanvasManager.Menu):
         _surf.blit(self.HP_BAR_RAM, (0, 0))
         _surf.set_colorkey((255, 0, 255))
         self.hp_bar.edit_image(_surf)
+
+    def update_armor_display(self, defense):
+        # Render defense value as text until sprites are ready
+        text_surf = self.default_font.render(f"Defense: {defense}", True, (200, 200, 200))
+        self.armor_display.edit_image(text_surf)
 
     def change_flour_num(self, room_type, new_flour):
         image = self.default_font.render(f"{room_type+1}-{new_flour-5*room_type}", False, (255, 255, 255))

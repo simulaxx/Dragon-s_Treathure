@@ -20,6 +20,10 @@ class Item:
         Item.ITEMS_SPRITES["Wooden Cosh"] = WoodenEngine.rescale_image(WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(SPRITE_FOLDER, "wooden_cosh.png")), CanvasManager.CANVAS_SCALE, True, InventoryManager.Slot.ITEM_IMAGE_SIZE, InventoryManager.Slot.ITEM_IMAGE_SIZE).convert_alpha()
         Item.ITEMS_SPRITES["Slime Sword"] = WoodenEngine.rescale_image(WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(SPRITE_FOLDER, "slime_sword.png")), CanvasManager.CANVAS_SCALE, True, InventoryManager.Slot.ITEM_IMAGE_SIZE, InventoryManager.Slot.ITEM_IMAGE_SIZE).convert_alpha()
 
+        Item.ITEMS_SPRITES["Iron Chestplate"] = WoodenEngine.rescale_image(WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(SPRITE_FOLDER, "iron_chestplate.png")), CanvasManager.CANVAS_SCALE, True, InventoryManager.Slot.ITEM_IMAGE_SIZE, InventoryManager.Slot.ITEM_IMAGE_SIZE).convert_alpha()
+        Item.ITEMS_SPRITES["Gold Chestplate"] = WoodenEngine.rescale_image(WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(SPRITE_FOLDER, "gold_chestplate.png")), CanvasManager.CANVAS_SCALE, True, InventoryManager.Slot.ITEM_IMAGE_SIZE, InventoryManager.Slot.ITEM_IMAGE_SIZE).convert_alpha()
+        Item.ITEMS_SPRITES["Diamond Chestplate"] = WoodenEngine.rescale_image(WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(SPRITE_FOLDER, "diamond_chestplate.png")), CanvasManager.CANVAS_SCALE, True, InventoryManager.Slot.ITEM_IMAGE_SIZE, InventoryManager.Slot.ITEM_IMAGE_SIZE).convert_alpha()
+
         Item(0, "Slime", 20)
         ConsumableItem(1, "Jelly", 5, max_amount=10)
         Item(6, "Rose", 20)
@@ -27,6 +31,9 @@ class Item:
         ConsumableItem(5, "Spider Eye", 0, 5, 20)
         MeleeWeaponItem(2, "Wooden Cosh", 5, 10, 0.5)
         MeleeWeaponItem(3, "Slime Sword", 10, 7, 1)
+        ArmorItem(7, "Iron Chestplate", "chestplate", 5)
+        ArmorItem(8, "Gold Chestplate", "chestplate", 7)
+        ArmorItem(9, "Diamond Chestplate", "chestplate", 10)
 
     def __init__(self, _id, name, max_amount=20, _type="default"):
         self.id = _id
@@ -45,6 +52,13 @@ class MeleeWeaponItem(Item):
         self.damage = damage
         self.force = force
         self.speed_of_attack = speed
+
+
+class ArmorItem(Item):
+    def __init__(self, _id, name, armor_type, defense, max_amount=1, _type="armor"):
+        super().__init__(_id, name, max_amount, _type)
+        self.armor_type = armor_type
+        self.defense = defense
 
 
 class ConsumableItem(Item):

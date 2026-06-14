@@ -51,6 +51,12 @@ class DamageableObject(WoodenEngine.GameObject):
         super().kill()
 
     def receive_damage(self, damage, _dir=(0, 0)):
+        # Apply armor reduction if applicable
+        defense = getattr(self, 'defense', 0)
+        if defense > 0:
+            # Flat reduction with a minimum of 1 damage
+            damage = max(1, damage - defense)
+            
         health = self.health - damage
         self.rb.set_force(_dir)
         if health < 0:
@@ -981,7 +987,6 @@ class Spider(Enemy):
         self.spit_timer = 0
         self.can_spit = True
 
-        self.web_freq = 1.5
         self.web_timer = 0
         self.can_web = True
 
@@ -1198,6 +1203,14 @@ class Spider(Enemy):
 
 class Player(DamageableObject):
     INDICATOR = WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(WoodenEngine.SPRITE_FOLDER, "indicator.png"))
+    CHESTPLATE_SPRITES = {}
+
+    @staticmethod
+    def load_chestplate_sprites():
+        folder = WoodenEngine.os.path.join(WoodenEngine.SPRITE_FOLDER, 'Chestplates')
+        for ct_name in ('iron', 'gold', 'diamond'):
+            anim = Anim.Animation(folder, ct_name, 6, 0.5, (1, 1))
+            Player.CHESTPLATE_SPRITES[ct_name] = anim.sprites
 
     def __init__(self, pos):
         super().__init__(100, 20, pos, None, 3, (1, 1), (0.4, 0.8), collider_pos=(0, 0.45), collider_size=(0.6, 0.3), shadow_size=(0.6, 0.6), shadow_pos=(0, 0.275), tag="Player")
@@ -1231,6 +1244,19 @@ class Player(DamageableObject):
                                  Anim.Animation(self.animation_folder, 'LeftHit', 11, 0.2, self.sword_hits[3].size, flags={5: (Player.sword_hit, self), "end": (Player.end_sword_hit, (self))})]
         self.sword_hit_direction = -1
 
+        # Armor system
+        self.defense = 0
+        self.equipped_armor = {"helmet": None, "chestplate": None}
+
+        # Armor overlays
+        self.chestplate_type = None
+        self.chestplate_overlay = WoodenEngine.GameObject((0, 0), None, 4, self.size, parent=self)
+        self.chestplate_overlay.set_active(False)
+        
+        self.helmet_type = None
+        self.helmet_overlay = WoodenEngine.GameObject((0, 0), None, 5, self.size, parent=self)
+        self.helmet_overlay.set_active(False)
+
         WoodenEngine.GAME_OBJECTS.remove(self)
         WoodenEngine.ALL_OBJECTS.remove(self)
 
@@ -1240,10 +1266,32 @@ class Player(DamageableObject):
 
         self.slow_cof = 1
 
+        # Final defense recalc after interface is ready
+        self.recalculate_defense()
+
     def update(self):
         self.move()
         self.set_anim()
         super().update()
+
+        # Chestplate sync rendering
+        if self.chestplate_type and self.chestplate_overlay.active:
+            is_running = self.moveAnimID in (0, 3)
+            # Match current frame of base animation
+            if is_running:
+                frame_idx = self.animator.frames % 6
+            else:
+                # Default pose (idle)
+                frame_idx = 0
+                
+            sprite_list = self.CHESTPLATE_SPRITES.get(self.chestplate_type)
+            if sprite_list and frame_idx < len(sprite_list):
+                sprite = sprite_list[frame_idx].copy()
+                # Flip overlay if player is facing right
+                if self.moveAnimID in (2, 3):
+                    sprite = WoodenEngine.pygame.transform.flip(sprite, True, False)
+                self.chestplate_overlay.edit(sprite)
+
         if WoodenEngine.click_keys.get("E", False):
             self.do_interaction()
 
@@ -1254,6 +1302,8 @@ class Player(DamageableObject):
         elif WoodenEngine.click_keys.get("MOUSE_RIGHT", False):
             if target_item and target_item.type == "consumable":
                 InventoryManager.consume_item_from_arm(self)
+            elif target_item and target_item.type == "armor":
+                self.equip_armor(target_item)
 
     def get_pos_for_enemy(self):
         return self.get_pose() - self.collider_pos
@@ -1338,6 +1388,48 @@ class Player(DamageableObject):
         self.sword_hit_direction = -1
         InventoryManager.can_change_hot_slot = True
 
+    def equip_armor(self, armor_item):
+        self.equipped_armor[armor_item.armor_type] = armor_item
+        self.recalculate_defense()
+        
+        if armor_item.armor_type == "chestplate":
+            self.equip_chestplate(armor_item.name)
+        elif armor_item.armor_type == "helmet":
+            self.equip_helmet(armor_item.name)
+
+    def recalculate_defense(self):
+        self.defense = sum(item.defense for item in self.equipped_armor.values() if item)
+        if InventoryManager.INTERFACE:
+            InventoryManager.INTERFACE.update_armor_display(self.defense)
+
+    def equip_chestplate(self, item_name):
+        ct_key = item_name.lower().split()[0]
+        if ct_key in self.CHESTPLATE_SPRITES:
+            self.chestplate_type = ct_key
+            self.chestplate_overlay.set_active(True)
+
+    def unequip_chestplate(self):
+        self.chestplate_type = None
+        self.chestplate_overlay.set_active(False)
+        self.equipped_armor["chestplate"] = None
+        self.recalculate_defense()
+        
+    def equip_helmet(self, item_name):
+        # Trigger bald sprite swap
+        self.animator.set_suffix("_bald")
+        self.helmet_type = item_name.lower().split()[0]
+        self.helmet_overlay.set_active(True)
+        # Force current animation to reload with suffix
+        self.set_anim()
+
+    def unequip_helmet(self):
+        self.animator.set_suffix("")
+        self.helmet_type = None
+        self.helmet_overlay.set_active(False)
+        self.equipped_armor["helmet"] = None
+        self.recalculate_defense()
+        self.set_anim()
+
     def receive_damage(self, damage, _dir=(0, 0)):
         super().receive_damage(damage, _dir)
         if self.health == 0:
@@ -1392,6 +1484,7 @@ def start():
     GigaSlime.load()
     RoseBush.load()
     Spider.load()
+    Player.load_chestplate_sprites()
     global HP_BAR_RAM
     HP_BAR_RAM = WoodenEngine.pygame.image.load(WoodenEngine.os.path.join(InventoryManager.InventoryMenu.INVENTORY_SPRITE_FOLDER, f"hp_bar_ram_3.png"))
-    Player(WoodenEngine.pygame.Vector2(0, 0))
+    player = Player(WoodenEngine.pygame.Vector2(0, 0))
